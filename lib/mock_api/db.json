@@ -1,0 +1,20 @@
+{
+  "orders": [
+    {
+      "id": "1",
+      "customerName": "John Doe",
+      "product": "Laptop",
+      "quantity": 1,
+      "status": "pending",
+      "createdAt": "2025-01-01T10:00:00.000Z"
+    },
+    {
+      "id": "2",
+      "customerName": "Aisha Khan",
+      "product": "Mobile",
+      "quantity": 2,
+      "status": "completed",
+      "createdAt": "2025-01-02T15:30:00.000Z"
+    }
+  ]
+}
