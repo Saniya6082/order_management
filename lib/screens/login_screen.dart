@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -11,6 +12,9 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   final _formKey = GlobalKey<FormState>();
   final _userCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
+
+  final FocusNode _usernameFocus = FocusNode();
+  final FocusNode _passwordFocus = FocusNode();
 
   bool _isPasswordVisible = false;
   bool _isLoading = false;
@@ -68,6 +72,8 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
 
   @override
   void dispose() {
+    _usernameFocus.dispose();
+    _passwordFocus.dispose();
     _userCtrl.dispose();
     _passCtrl.dispose();
     _fadeController.dispose();
@@ -133,7 +139,6 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
 
       await Future.delayed(const Duration(milliseconds: 1500));
 
-      // Instead of checking hardcoded credentials, we allow any valid input
       setState(() {
         _isLoading = false;
       });
@@ -165,153 +170,158 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Colors.blue[400]!,
-              Colors.purple[300]!,
-            ],
+    return GestureDetector(
+      onTap: () {
+        FocusScope.of(context).unfocus(); // Dismiss keyboard on tap outside
+      },
+      child: Scaffold(
+        body: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.blue[400]!,
+                Colors.purple[300]!,
+              ],
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24.0),
-              child: FadeTransition(
-                opacity: _fadeAnimation,
-                child: SlideTransition(
-                  position: _slideAnimation,
-                  child: AnimatedBuilder(
-                    animation: _shakeAnimation,
-                    builder: (context, child) {
-                      return Transform.translate(
-                        offset: Offset(_shakeAnimation.value, 0),
-                        child: child,
-                      );
-                    },
-                    child: Card(
-                      elevation: 20,
-                      shadowColor: Colors.black45,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      child: Container(
-                        constraints: const BoxConstraints(maxWidth: 450),
-                        padding: const EdgeInsets.all(40.0),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              // Animated Logo
-                              TweenAnimationBuilder<double>(
-                                tween: Tween(begin: 0.0, end: 1.0),
-                                duration: const Duration(milliseconds: 800),
-                                curve: Curves.elasticOut,
-                                builder: (context, value, child) {
-                                  return Transform.scale(
-                                    scale: value,
-                                    child: Container(
-                                      width: 80,
-                                      height: 80,
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          colors: [
-                                            Colors.blue[400]!,
-                                            Colors.purple[300]!,
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24.0),
+                child: FadeTransition(
+                  opacity: _fadeAnimation,
+                  child: SlideTransition(
+                    position: _slideAnimation,
+                    child: AnimatedBuilder(
+                      animation: _shakeAnimation,
+                      builder: (context, child) {
+                        return Transform.translate(
+                          offset: Offset(_shakeAnimation.value, 0),
+                          child: child,
+                        );
+                      },
+                      child: Card(
+                        elevation: 20,
+                        shadowColor: Colors.black45,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: Container(
+                          constraints: const BoxConstraints(maxWidth: 450),
+                          padding: const EdgeInsets.all(40.0),
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // Animated Logo
+                                TweenAnimationBuilder<double>(
+                                  tween: Tween(begin: 0.0, end: 1.0),
+                                  duration: const Duration(milliseconds: 800),
+                                  curve: Curves.elasticOut,
+                                  builder: (context, value, child) {
+                                    return Transform.scale(
+                                      scale: value,
+                                      child: Container(
+                                        width: 80,
+                                        height: 80,
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            colors: [
+                                              Colors.blue[400]!,
+                                              Colors.purple[300]!,
+                                            ],
+                                          ),
+                                          shape: BoxShape.circle,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.blue.withOpacity(0.3),
+                                              blurRadius: 20,
+                                              spreadRadius: 5,
+                                            ),
                                           ],
                                         ),
-                                        shape: BoxShape.circle,
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.blue.withOpacity(0.3),
-                                            blurRadius: 20,
-                                            spreadRadius: 5,
-                                          ),
-                                        ],
-                                      ),
-                                      child: const Icon(
-                                        Icons.shopping_bag_rounded,
-                                        size: 40,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 24),
-
-                              // Title
-                              const Text(
-                                'Order Management',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-
-                              Text(
-                                'Welcome back! Please login to continue',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.grey[600],
-                                ),
-                              ),
-                              const SizedBox(height: 32),
-
-                              // Error message with animation
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 300),
-                                height: _errorMessage != null ? null : 0,
-                                child: _errorMessage != null
-                                    ? Container(
-                                  padding: const EdgeInsets.all(12),
-                                  margin: const EdgeInsets.only(bottom: 16),
-                                  decoration: BoxDecoration(
-                                    color: Colors.red[50],
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: Colors.red[200]!),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.error_outline,
-                                        color: Colors.red[700],
-                                        size: 20,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          _errorMessage!,
-                                          style: TextStyle(
-                                            color: Colors.red[700],
-                                            fontSize: 13,
-                                          ),
+                                        child: const Icon(
+                                          Icons.shopping_bag_rounded,
+                                          size: 40,
+                                          color: Colors.white,
                                         ),
                                       ),
-                                    ],
-                                  ),
-                                )
-                                    : const SizedBox(),
-                              ),
+                                    );
+                                  },
+                                ),
+                                const SizedBox(height: 24),
 
-                              // Username field
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 300),
-                                child: TextFormField(
+                                const Text(
+                                  'Order Management',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+
+                                Text(
+                                  'Welcome back! Please login to continue',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: Colors.grey[600],
+                                  ),
+                                ),
+                                const SizedBox(height: 32),
+
+                                // Error message with animation
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 300),
+                                  height: _errorMessage != null ? null : 0,
+                                  child: _errorMessage != null
+                                      ? Container(
+                                    padding: const EdgeInsets.all(12),
+                                    margin: const EdgeInsets.only(bottom: 16),
+                                    decoration: BoxDecoration(
+                                      color: Colors.red[50],
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(color: Colors.red[200]!),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(Icons.error_outline,
+                                            color: Colors.red[700],
+                                            size: 20),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            _errorMessage!,
+                                            style: TextStyle(
+                                              color: Colors.red[700],
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                      : const SizedBox(),
+                                ),
+
+                                // Username field
+                                TextFormField(
+                                  focusNode: _usernameFocus,
                                   controller: _userCtrl,
                                   enabled: !_isLoading,
+                                  textInputAction: TextInputAction.next,
+                                  onFieldSubmitted: (_) {
+                                    _usernameFocus.unfocus();
+                                    FocusScope.of(context).requestFocus(_passwordFocus);
+                                  },
                                   decoration: InputDecoration(
                                     labelText: 'Username',
                                     hintText: 'Enter your username',
@@ -347,18 +357,20 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                     fillColor: Colors.grey[50],
                                   ),
                                   validator: _validateUsername,
-                                  textInputAction: TextInputAction.next,
                                 ),
-                              ),
-                              const SizedBox(height: 20),
+                                const SizedBox(height: 20),
 
-                              // Password field
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 300),
-                                child: TextFormField(
+                                // Password field
+                                TextFormField(
+                                  focusNode: _passwordFocus,
                                   controller: _passCtrl,
                                   enabled: !_isLoading,
                                   obscureText: !_isPasswordVisible,
+                                  textInputAction: TextInputAction.done,
+                                  onFieldSubmitted: (_) {
+                                    _passwordFocus.unfocus();
+                                    _login();
+                                  },
                                   decoration: InputDecoration(
                                     labelText: 'Password',
                                     hintText: 'Enter your password',
@@ -406,165 +418,66 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                     fillColor: Colors.grey[50],
                                   ),
                                   validator: _validatePassword,
-                                  textInputAction: TextInputAction.done,
-                                  onFieldSubmitted: (_) => _login(),
                                 ),
-                              ),
-                              const SizedBox(height: 28),
+                                const SizedBox(height: 28),
 
-                              // Login button with gradient
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 300),
-                                height: 56,
-                                decoration: BoxDecoration(
-                                  gradient: _isLoading
-                                      ? null
-                                      : LinearGradient(
-                                    colors: [
-                                      Colors.blue[400]!,
-                                      Colors.purple[300]!,
+                                // Login button with gradient
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 300),
+                                  height: 56,
+                                  decoration: BoxDecoration(
+                                    gradient: _isLoading
+                                        ? null
+                                        : LinearGradient(
+                                      colors: [
+                                        Colors.blue[400]!,
+                                        Colors.purple[300]!,
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(16),
+                                    boxShadow: _isLoading
+                                        ? []
+                                        : [
+                                      BoxShadow(
+                                        color: Colors.blue.withOpacity(0.3),
+                                        blurRadius: 15,
+                                        offset: const Offset(0, 8),
+                                      ),
                                     ],
                                   ),
-                                  borderRadius: BorderRadius.circular(16),
-                                  boxShadow: _isLoading
-                                      ? []
-                                      : [
-                                    BoxShadow(
-                                      color: Colors.blue.withOpacity(0.3),
-                                      blurRadius: 15,
-                                      offset: const Offset(0, 8),
-                                    ),
-                                  ],
-                                ),
-                                child: ElevatedButton(
-                                  onPressed: _isLoading ? null : _login,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.transparent,
-                                    shadowColor: Colors.transparent,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                  ),
-                                  child: _isLoading
-                                      ? const SizedBox(
-                                    height: 24,
-                                    width: 24,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 3,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        Colors.white,
+                                  child: ElevatedButton(
+                                    onPressed: _isLoading ? null : _login,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.transparent,
+                                      shadowColor: Colors.transparent,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
                                       ),
                                     ),
-                                  )
-                                      : const Text(
-                                    'Login',
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
+                                    child: _isLoading
+                                        ? const SizedBox(
+                                      height: 24,
+                                      width: 24,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 3,
+                                        valueColor:
+                                        AlwaysStoppedAnimation<Color>(
+                                          Colors.white,
+                                        ),
+                                      ),
+                                    )
+                                        : const Text(
+                                      'Login',
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 20),
-
-                              // Demo credentials hint
-                              // Container(
-                              //   padding: const EdgeInsets.all(16),
-                              //   decoration: BoxDecoration(
-                              //     gradient: LinearGradient(
-                              //       colors: [
-                              //         Colors.blue[50]!,
-                              //         Colors.purple[50]!,
-                              //       ],
-                              //     ),
-                              //     borderRadius: BorderRadius.circular(16),
-                              //     border: Border.all(
-                              //       color: Colors.blue[100]!,
-                              //       width: 2,
-                              //     ),
-                              //   ),
-                              //   child: Column(
-                              //     crossAxisAlignment: CrossAxisAlignment.start,
-                              //     children: [
-                              //       Row(
-                              //         children: [
-                              //           Icon(
-                              //             Icons.info_outline_rounded,
-                              //             color: Colors.blue[700],
-                              //             size: 20,
-                              //           ),
-                              //           const SizedBox(width: 8),
-                              //           Text(
-                              //             'Demo Credentials',
-                              //             style: TextStyle(
-                              //               color: Colors.blue[700],
-                              //               fontWeight: FontWeight.bold,
-                              //               fontSize: 14,
-                              //             ),
-                              //           ),
-                              //         ],
-                              //       ),
-                              //       const SizedBox(height: 12),
-                              //       Row(
-                              //         children: [
-                              //           Expanded(
-                              //             child: Column(
-                              //               crossAxisAlignment: CrossAxisAlignment.start,
-                              //               children: [
-                              //                 Text(
-                              //                   'Username',
-                              //                   style: TextStyle(
-                              //                     color: Colors.grey[600],
-                              //                     fontSize: 11,
-                              //                     fontWeight: FontWeight.w600,
-                              //                   ),
-                              //                 ),
-                              //                 const SizedBox(height: 4),
-                              //                 Text(
-                              //                   'admin',
-                              //                   style: TextStyle(
-                              //                     color: Colors.blue[700],
-                              //                     fontSize: 14,
-                              //                     fontWeight: FontWeight.bold,
-                              //                     fontFamily: 'monospace',
-                              //                   ),
-                              //                 ),
-                              //               ],
-                              //             ),
-                              //           ),
-                              //           const SizedBox(width: 16),
-                              //           Expanded(
-                              //             child: Column(
-                              //               crossAxisAlignment: CrossAxisAlignment.start,
-                              //               children: [
-                              //                 Text(
-                              //                   'Password',
-                              //                   style: TextStyle(
-                              //                     color: Colors.grey[600],
-                              //                     fontSize: 11,
-                              //                     fontWeight: FontWeight.w600,
-                              //                   ),
-                              //                 ),
-                              //                 const SizedBox(height: 4),
-                              //                 Text(
-                              //                   'Admin@123',
-                              //                   style: TextStyle(
-                              //                     color: Colors.blue[700],
-                              //                     fontSize: 14,
-                              //                     fontWeight: FontWeight.bold,
-                              //                     fontFamily: 'monospace',
-                              //                   ),
-                              //                 ),
-                              //               ],
-                              //             ),
-                              //           ),
-                              //         ],
-                              //       ),
-                              //     ],
-                              //   ),
-                              // ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),

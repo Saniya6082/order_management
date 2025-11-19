@@ -14,9 +14,15 @@ class OrderFormScreen extends StatefulWidget {
 
 class _OrderFormScreenState extends State<OrderFormScreen> with TickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
+
   late TextEditingController _nameCtrl;
   late TextEditingController _productCtrl;
   late TextEditingController _qtyCtrl;
+
+  late FocusNode _nameFocus;
+  late FocusNode _productFocus;
+  late FocusNode _qtyFocus;
+
   String _status = 'Pending';
   bool _initialized = false;
   Order? _editingOrder;
@@ -30,9 +36,14 @@ class _OrderFormScreenState extends State<OrderFormScreen> with TickerProviderSt
   @override
   void initState() {
     super.initState();
+
     _nameCtrl = TextEditingController();
     _productCtrl = TextEditingController();
     _qtyCtrl = TextEditingController();
+
+    _nameFocus = FocusNode();
+    _productFocus = FocusNode();
+    _qtyFocus = FocusNode();
 
     _fadeController = AnimationController(
       vsync: this,
@@ -73,10 +84,6 @@ class _OrderFormScreenState extends State<OrderFormScreen> with TickerProviderSt
         _productCtrl.text = _editingOrder!.product;
         _qtyCtrl.text = _editingOrder!.quantity.toString();
         _status = _editingOrder!.status;
-
-        print("[OrderFormScreen] Editing order ID: ${_editingOrder!.id}");
-      } else {
-        print("[OrderFormScreen] Creating new order");
       }
 
       _initialized = true;
@@ -88,8 +95,14 @@ class _OrderFormScreenState extends State<OrderFormScreen> with TickerProviderSt
     _nameCtrl.dispose();
     _productCtrl.dispose();
     _qtyCtrl.dispose();
+
+    _nameFocus.dispose();
+    _productFocus.dispose();
+    _qtyFocus.dispose();
+
     _fadeController.dispose();
     _slideController.dispose();
+
     super.dispose();
   }
 
@@ -112,15 +125,11 @@ class _OrderFormScreenState extends State<OrderFormScreen> with TickerProviderSt
       createdAt: isEditing ? _editingOrder!.createdAt : DateTime.now(),
     );
 
-    print("[OrderFormScreen] Saving order - isEditing: $isEditing, ID: ${order.id}");
-
     try {
       if (isEditing) {
         await prov.updateOrder(order);
-        print("[OrderFormScreen] Order updated successfully");
       } else {
         await prov.addOrder(order);
-        print("[OrderFormScreen] Order created successfully");
       }
 
       if (mounted) {
@@ -207,380 +216,179 @@ class _OrderFormScreenState extends State<OrderFormScreen> with TickerProviderSt
     final statusItems = ['Pending', 'Processing', 'Completed', 'Cancelled'];
     final isEditing = _editingOrder != null;
 
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Colors.blue[50]!,
-              Colors.purple[50]!,
-            ],
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        body: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Colors.blue[50]!, Colors.purple[50]!],
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              // Custom App Bar
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.blue[400]!,
-                      Colors.purple[300]!,
-                    ],
-                  ),
-                  borderRadius: const BorderRadius.only(
-                    bottomLeft: Radius.circular(30),
-                    bottomRight: Radius.circular(30),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.blue.withOpacity(0.3),
-                      blurRadius: 15,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back_ios_rounded, color: Colors.white),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            isEditing ? 'Edit Order' : 'Create New Order',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            isEditing ? 'Update order details' : 'Fill in the order information',
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        isEditing ? Icons.edit_rounded : Icons.add_shopping_cart,
-                        color: Colors.white,
-                        size: 28,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          child: SafeArea(
+            child: Column(
+              children: [
+                // Custom App Bar
+                _buildAppBar(isEditing),
 
-              // Form Content
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: SlideTransition(
-                      position: _slideAnimation,
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Customer Name Card
-                            _buildFormCard(
-                              label: 'Customer Information',
-                              icon: Icons.person_rounded,
-                              color: Colors.blue,
-                              child: Column(
-                                children: [
-                                  TextFormField(
-                                    controller: _nameCtrl,
-                                    enabled: !_isSaving,
-                                    decoration: InputDecoration(
-                                      labelText: "Customer Name",
-                                      hintText: "Enter customer name",
-                                      prefixIcon: Icon(Icons.person_outline, color: Colors.blue[400]),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                        borderSide: BorderSide(color: Colors.grey[300]!, width: 2),
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                        borderSide: BorderSide(color: Colors.blue[400]!, width: 2),
-                                      ),
-                                      filled: true,
-                                      fillColor: Colors.grey[50],
-                                    ),
-                                    validator: (v) => v!.isEmpty ? "Customer name is required" : null,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-
-                            // Product Details Card
-                            _buildFormCard(
-                              label: 'Product Details',
-                              icon: Icons.inventory_2_rounded,
-                              color: Colors.purple,
-                              child: Column(
-                                children: [
-                                  TextFormField(
-                                    controller: _productCtrl,
-                                    enabled: !_isSaving,
-                                    decoration: InputDecoration(
-                                      labelText: "Product Name",
-                                      hintText: "Enter product name",
-                                      prefixIcon: Icon(Icons.inventory_2_outlined, color: Colors.purple[300]),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                        borderSide: BorderSide(color: Colors.grey[300]!, width: 2),
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                        borderSide: BorderSide(color: Colors.purple[300]!, width: 2),
-                                      ),
-                                      filled: true,
-                                      fillColor: Colors.grey[50],
-                                    ),
-                                    validator: (v) => v!.isEmpty ? "Product name is required" : null,
-                                  ),
-                                  const SizedBox(height: 16),
-                                  TextFormField(
-                                    controller: _qtyCtrl,
-                                    enabled: !_isSaving,
-                                    keyboardType: TextInputType.number,
-                                    decoration: InputDecoration(
-                                      labelText: "Quantity",
-                                      hintText: "Enter quantity",
-                                      prefixIcon: Icon(Icons.shopping_cart_outlined, color: Colors.purple[300]),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                        borderSide: BorderSide(color: Colors.grey[300]!, width: 2),
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                        borderSide: BorderSide(color: Colors.purple[300]!, width: 2),
-                                      ),
-                                      filled: true,
-                                      fillColor: Colors.grey[50],
-                                    ),
-                                    validator: (v) {
-                                      if (v!.isEmpty) return "Quantity is required";
-                                      if (int.tryParse(v) == null) return "Enter a valid number";
-                                      if (int.parse(v) <= 0) return "Quantity must be greater than 0";
-                                      return null;
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-
-                            // Status Card
-                            _buildFormCard(
-                              label: 'Order Status',
-                              icon: Icons.info_rounded,
-                              color: Colors.orange,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Select order status',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: Colors.grey,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Wrap(
-                                    spacing: 12,
-                                    runSpacing: 12,
-                                    children: statusItems.map((status) {
-                                      final isSelected = _status == status;
-                                      return InkWell(
-                                        onTap: _isSaving ? null : () {
-                                          setState(() {
-                                            _status = status;
-                                          });
-                                        },
-                                        borderRadius: BorderRadius.circular(12),
-                                        child: AnimatedContainer(
-                                          duration: const Duration(milliseconds: 300),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 20,
-                                            vertical: 12,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: isSelected
-                                                ? _getStatusColor(status).withOpacity(0.15)
-                                                : Colors.grey[100],
-                                            borderRadius: BorderRadius.circular(12),
-                                            border: Border.all(
-                                              color: isSelected
-                                                  ? _getStatusColor(status)
-                                                  : Colors.grey[300]!,
-                                              width: 2,
-                                            ),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(
-                                                _getStatusIcon(status),
-                                                size: 20,
-                                                color: isSelected
-                                                    ? _getStatusColor(status)
-                                                    : Colors.grey[600],
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Text(
-                                                status,
-                                                style: TextStyle(
-                                                  color: isSelected
-                                                      ? _getStatusColor(status)
-                                                      : Colors.grey[700],
-                                                  fontWeight: isSelected
-                                                      ? FontWeight.bold
-                                                      : FontWeight.w500,
-                                                  fontSize: 14,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      );
-                                    }).toList(),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 32),
-
-                            // Save Button
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 300),
-                              height: 60,
-                              width: double.infinity,
-                              decoration: BoxDecoration(
-                                gradient: _isSaving
-                                    ? null
-                                    : LinearGradient(
-                                  colors: [
-                                    Colors.blue[400]!,
-                                    Colors.purple[300]!,
-                                  ],
+                // Form
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: FadeTransition(
+                      opacity: _fadeAnimation,
+                      child: SlideTransition(
+                        position: _slideAnimation,
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildFormCard(
+                                label: 'Customer Information',
+                                icon: Icons.person_rounded,
+                                color: Colors.blue,
+                                child: TextFormField(
+                                  focusNode: _nameFocus,
+                                  controller: _nameCtrl,
+                                  enabled: !_isSaving,
+                                  textInputAction: TextInputAction.next,
+                                  onFieldSubmitted: (_) {
+                                    _nameFocus.unfocus();
+                                    FocusScope.of(context).requestFocus(_productFocus);
+                                  },
+                                  decoration: _inputDecoration("Customer Name", Icons.person_outline, Colors.blue),
+                                  validator: (v) => v!.isEmpty ? "Customer name is required" : null,
                                 ),
-                                borderRadius: BorderRadius.circular(20),
-                                boxShadow: _isSaving
-                                    ? []
-                                    : [
-                                  BoxShadow(
-                                    color: Colors.blue.withOpacity(0.4),
-                                    blurRadius: 20,
-                                    offset: const Offset(0, 10),
-                                  ),
-                                ],
                               ),
-                              child: ElevatedButton(
-                                onPressed: _isSaving ? null : _save,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.transparent,
-                                  shadowColor: Colors.transparent,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                ),
-                                child: _isSaving
-                                    ? const SizedBox(
-                                  height: 24,
-                                  width: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 3,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.white,
-                                    ),
-                                  ),
-                                )
-                                    : Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
+                              const SizedBox(height: 16),
+                              _buildFormCard(
+                                label: 'Product Details',
+                                icon: Icons.inventory_2_rounded,
+                                color: Colors.purple,
+                                child: Column(
                                   children: [
-                                    Icon(
-                                      isEditing ? Icons.update_rounded : Icons.add_circle_outline,
-                                      color: Colors.white,
+                                    TextFormField(
+                                      focusNode: _productFocus,
+                                      controller: _productCtrl,
+                                      enabled: !_isSaving,
+                                      textInputAction: TextInputAction.next,
+                                      onFieldSubmitted: (_) {
+                                        _productFocus.unfocus();
+                                        FocusScope.of(context).requestFocus(_qtyFocus);
+                                      },
+                                      decoration: _inputDecoration("Product Name", Icons.inventory_2_outlined, Colors.purple),
+                                      validator: (v) => v!.isEmpty ? "Product name is required" : null,
                                     ),
-                                    const SizedBox(width: 12),
-                                    Text(
-                                      isEditing ? 'Update Order' : 'Create Order',
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
+                                    const SizedBox(height: 12),
+                                    TextFormField(
+                                      focusNode: _qtyFocus,
+                                      controller: _qtyCtrl,
+                                      enabled: !_isSaving,
+                                      keyboardType: TextInputType.number,
+                                      textInputAction: TextInputAction.done,
+                                      onFieldSubmitted: (_) {
+                                        _qtyFocus.unfocus();
+                                        if (!_isSaving) _save();
+                                      },
+                                      decoration: _inputDecoration("Quantity", Icons.shopping_cart_outlined, Colors.purple),
+                                      validator: (v) {
+                                        if (v!.isEmpty) return "Quantity is required";
+                                        if (int.tryParse(v) == null) return "Enter a valid number";
+                                        if (int.parse(v) <= 0) return "Quantity must be greater than 0";
+                                        return null;
+                                      },
                                     ),
                                   ],
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 20),
-                          ],
+                              const SizedBox(height: 16),
+                              _buildStatusCard(statusItems),
+                              const SizedBox(height: 32),
+                              _buildSaveButton(isEditing),
+                              const SizedBox(height: 20),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildFormCard({
-    required String label,
-    required IconData icon,
-    required Color color,
-    required Widget child,
-  }) {
+  InputDecoration _inputDecoration(String label, IconData icon, Color color) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: color),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: Colors.grey[300]!, width: 2),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: color, width: 2),
+      ),
+      filled: true,
+      fillColor: Colors.grey[50],
+    );
+  }
+
+  Widget _buildAppBar(bool isEditing) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: [Colors.blue[400]!, Colors.purple[300]!]),
+        borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(30), bottomRight: Radius.circular(30)),
+        boxShadow: [BoxShadow(color: Colors.blue.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 5))],
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            icon: const Icon(Icons.arrow_back_ios_rounded, color: Colors.white),
+            onPressed: () => Navigator.pop(context),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isEditing ? 'Edit Order' : 'Create New Order',
+                  style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  isEditing ? 'Update order details' : 'Fill in the order information',
+                  style: const TextStyle(color: Colors.white70, fontSize: 14),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(12)),
+            child: Icon(isEditing ? Icons.edit_rounded : Icons.add_shopping_cart, color: Colors.white, size: 28),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFormCard({required String label, required IconData icon, required Color color, required Widget child}) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 15, offset: const Offset(0, 5))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -589,26 +397,93 @@ class _OrderFormScreenState extends State<OrderFormScreen> with TickerProviderSt
             children: [
               Container(
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
                 child: Icon(icon, color: color, size: 24),
               ),
               const SizedBox(width: 12),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
-              ),
+              Text(label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
             ],
           ),
           const SizedBox(height: 20),
           child,
         ],
+      ),
+    );
+  }
+
+  Widget _buildStatusCard(List<String> statusItems) {
+    return _buildFormCard(
+      label: 'Order Status',
+      icon: Icons.info_rounded,
+      color: Colors.orange,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Select order status', style: TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w500)),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: statusItems.map((status) {
+              final isSelected = _status == status;
+              return InkWell(
+                onTap: _isSaving ? null : () => setState(() => _status = status),
+                borderRadius: BorderRadius.circular(12),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: isSelected ? _getStatusColor(status).withOpacity(0.15) : Colors.grey[100],
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isSelected ? _getStatusColor(status) : Colors.grey[300]!,
+                      width: 2,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(_getStatusIcon(status), size: 20, color: isSelected ? _getStatusColor(status) : Colors.grey[600]),
+                      const SizedBox(width: 8),
+                      Text(status, style: TextStyle(color: isSelected ? _getStatusColor(status) : Colors.grey[700], fontWeight: isSelected ? FontWeight.bold : FontWeight.w500, fontSize: 14)),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSaveButton(bool isEditing) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      height: 60,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: _isSaving
+            ? null
+            : LinearGradient(colors: [Colors.blue[400]!, Colors.purple[300]!]),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: _isSaving
+            ? []
+            : [BoxShadow(color: Colors.blue.withOpacity(0.4), blurRadius: 20, offset: const Offset(0, 10))],
+      ),
+      child: ElevatedButton(
+        onPressed: _isSaving ? null : _save,
+        style: ElevatedButton.styleFrom(backgroundColor: Colors.transparent, shadowColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+        child: _isSaving
+            ? const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(strokeWidth: 3, valueColor: AlwaysStoppedAnimation<Color>(Colors.white)))
+            : Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(isEditing ? Icons.update_rounded : Icons.add_circle_outline, color: Colors.white),
+            const SizedBox(width: 12),
+            Text(isEditing ? 'Update Order' : 'Create Order', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+          ],
+        ),
       ),
     );
   }
